@@ -17,6 +17,7 @@
 // АЛФАВИТНОМ ПОРЯДКЕ), КОТОРЫЕ БЫЛИ ИЗДАНЫ ПОСЛЕЗАДАННОГОГОДА."
 
 #define FILE_NAME "books.bin"
+#define TEMP_FILE_NAME "tempBooks.bin"
 #define MAX_STR 255
 
 typedef struct
@@ -30,8 +31,8 @@ typedef struct
   int pages;
 } Book;
 
-void readString(char *buffer, int size);
-Book inputBook(void);
+void readString(char *buffer);
+Book createBook(void);
 void printTableHeader(void);
 void printBook(const Book *b);
 
@@ -39,7 +40,7 @@ void createFile(void);
 void viewFile(void);
 void editMenu(void);
 void addRecord(void);
-void modifyRecord(void);
+void editRecord(void);
 void deleteRecord(void);
 void executeTask(void);
 int compareByAuthor(const void *a, const void *b);
@@ -48,24 +49,23 @@ void main(void)
 {
   system("chcp 65001 > nul");
 
+  printf("Меню:\n");
+  printf("1 - Создать файл\n");
+  printf("2 - Посмотреть файл\n");
+  printf("3 - Изменение файла\n");
+  printf("4 - Выполнение задачи\n");
+  printf("5 - Выход\n");
+
   int taskId;
   do
   {
-    printf("Меню:\n");
-    printf("1 - Создать файл\n");
-    printf("2 - Посмотреть файл\n");
-    printf("3 - Изменение файла\n");
-    printf("4 - Выполнение задачи\n");
-    printf("5 - Выход\n");
     printSuccessMessage("Выберите пункт меню: \n");
 
     if (scanf("%d", &taskId) != 1)
     {
       printErrorMessage("Вы ничего не ввели! Выберите пункт из меню выше.\n");
-      clearInputBuffer();
       continue;
     }
-    clearInputBuffer();
 
     switch (taskId)
     {
@@ -85,15 +85,14 @@ void main(void)
       printf("Завершение работы\n");
       exit(0);
     default:
-      printErrorMessage("Такого пункта нет\n");
+      printErrorMessage("Такого пункта нет, выберите другой\n");
     }
   } while (1);
 }
 
-// Безопасное чтение строки с пробелами
-void readString(char *buffer, int size)
+void readString(char *buffer)
 {
-  if (fgets(buffer, size, stdin) != NULL)
+  if (fgets(buffer, MAX_STR, stdin) != NULL)
   {
     size_t len = strlen(buffer);
     if (len > 0 && buffer[len - 1] == '\n')
@@ -103,8 +102,7 @@ void readString(char *buffer, int size)
   }
 }
 
-// Ввод данных об одной книге с клавиатуры
-Book inputBook(void)
+Book createBook(void)
 {
   Book book;
   printf("Регистрационный номер: ");
@@ -112,17 +110,17 @@ Book inputBook(void)
   clearInputBuffer();
 
   printf("Автор: ");
-  readString(book.author, MAX_STR);
+  readString(book.author);
 
   printf("Название книги: ");
-  readString(book.title, MAX_STR);
+  readString(book.title);
 
-  printf("Год издания: ");
+  printf("Год: ");
   scanf("%d", &book.year);
   clearInputBuffer();
 
   printf("Издательство: ");
-  readString(book.publisher, MAX_STR);
+  readString(book.publisher);
 
   printf("Количество: ");
   scanf("%d", &book.count);
@@ -135,107 +133,111 @@ Book inputBook(void)
   return book;
 }
 
-// Вывод шапки таблицы
 void printTableHeader(void)
 {
-  printf("\n%-8s | %-20s | %-25s | %-6s | %-15s | %-6s\n",
-         "Рег.№", "Автор", "Название", "Год", "Издательство", "Стр.");
+  printf("\n%-10s | %-30s | %-30s | %-8s | %-20s | %-8s\n",
+         "Номер", "Автор", "Название", "Год", "Издательство", "Стр.");
   printf("------------------------------------------------------------------------------------------\n");
 }
 
-// Вывод одной записи в виде строки таблицы
 void printBook(const Book *book)
 {
-  printf("%-8d | %-20s | %-25s | %-6d | %-15s | %-6d\n",
+  printf("%-10d | %-30s | %-30s | %-8d | %-20s | %-8d\n",
          book->reg_num, book->author, book->title, book->year, book->publisher, book->pages);
 }
 
-// 1. Создание нового файла (перезаписывает существующий)
 void createFile(void)
 {
-  FILE *fp = fopen(FILE_NAME, "wb");
-  if (!fp)
+  FILE *file = fopen(FILE_NAME, "wb");
+
+  if (!file)
   {
     printErrorMessage("Ошибка при создании файла");
     return;
   }
 
-  int count;
+  int count = 0;
+  int isContinue = 1;
 
-  printf("Сколько записей добавить в новый файл? ");
-  scanf("%d", &count);
-
-  if (count != 1 || count < 0)
+  do
   {
-    printErrorMessage("Вы указали неверное количество.\n");
+    printf("\nКнига №%d \n", count + 1);
+    Book book = createBook();
+    fwrite(&book, sizeof(Book), 1, file);
+
+    printf("Хотите ввести еще одну книгу (если да то введите цифру 1)? ");
+
+    scanf("%d", &isContinue);
     clearInputBuffer();
-    fclose(fp);
-    return;
-  }
-  clearInputBuffer();
 
-  for (int i = 0; i < count; i++)
-  {
-    printf("\n--- Книга %d из %d ---\n", i + 1, count);
-    Book b = inputBook();
-    fwrite(&b, sizeof(Book), 1, fp);
-  }
+    if (isContinue == 1)
+    {
+      count++;
+    }
+    else
+    {
+      isContinue = 0;
+    }
 
-  fclose(fp);
+  } while (isContinue);
+
+  fclose(file);
   printSuccessMessage("Файл сохранен.\n");
 }
 
-// 2. Просмотр всех записей файла
 void viewFile(void)
 {
-  FILE *fp = fopen(FILE_NAME, "rb");
-  if (!fp)
+  FILE *file = fopen(FILE_NAME, "rb");
+
+  if (!file)
   {
-    printf("Файл не найден или еще не создан.\n");
+    printErrorMessage("Файл не найден.\n");
     return;
   }
 
-  Book b;
+  Book book;
   int count = 0;
+
   printTableHeader();
-  while (fread(&b, sizeof(Book), 1, fp) == 1)
+
+  while (fread(&book, sizeof(Book), 1, file) == 1)
   {
-    printBook(&b);
+    printBook(&book);
     count++;
   }
 
   if (count == 0)
   {
-    printf("Файл пуст.\n");
+    printErrorMessage("Файл пустой.\n");
   }
-  fclose(fp);
+  fclose(file);
 }
 
-// 3. Подменю корректировки записей
 void editMenu(void)
 {
-  int subChoice;
-  printf("\n--- КОРРЕКТИРОВКА ЗАПИСЕЙ ---\n");
-  printf("1 - Добавить новую запись\n");
-  printf("2 - Изменить существующую запись\n");
-  printf("3 - Удалить запись\n");
-  printf("0 - Назад в главное меню\n");
-  printf("Выберите действие: ");
+  int taskId;
+  printf("\nКорректировка книг:\n");
+  printf("1 - Добавить новую книгу\n");
+  printf("2 - Изменить книгу\n");
+  printf("3 - Удалить книгу\n");
+  printf("0 - Назад\n");
+  printf("Выберите пункт (0 - 3): ");
 
-  if (scanf("%d", &subChoice) != 1)
+  if (scanf("%d", &taskId) != 1)
   {
+    printErrorMessage("Вы ничего не ввели! Выберите пункт из меню выше.\n");
     clearInputBuffer();
     return;
   }
   clearInputBuffer();
 
-  switch (subChoice)
+  switch (taskId)
   {
   case 1:
     addRecord();
     break;
   case 2:
-    modifyRecord();
+    editRecord();
     break;
   case 3:
     deleteRecord();
@@ -243,184 +245,191 @@ void editMenu(void)
   case 0:
     break;
   default:
-    printf("Неверный выбор.\n");
+    printErrorMessage("Такого пункта нет, выберите другой\n");
   }
 }
 
-// Добавление записи в конец файла
 void addRecord(void)
 {
-  FILE *fp = fopen(FILE_NAME, "ab");
-  if (!fp)
+  FILE *file = fopen(FILE_NAME, "ab");
+  if (!file)
   {
-    perror("Ошибка открытия файла");
+    printErrorMessage("Ошибка при открытии файла");
     return;
   }
 
-  printf("\n--- Добавление новой книги ---\n");
-  Book b = inputBook();
-  fwrite(&b, sizeof(Book), 1, fp);
+  printf("\nДобавление новой книги:\n");
 
-  fclose(fp);
-  printf("Запись успешно добавлена.\n");
+  Book book = createBook();
+  fwrite(&book, sizeof(Book), 1, file);
+
+  fclose(file);
+  printSuccessMessage("Файл сохранен.\n");
 }
 
-// Изменение записи по регистрационному номеру
-void modifyRecord(void)
+void editRecord(void)
 {
-  FILE *fp = fopen(FILE_NAME, "r+b");
-  if (!fp)
+  FILE *file = fopen(FILE_NAME, "r+b");
+  if (!file)
   {
-    printf("Файл не найден.\n");
+    printErrorMessage("Ошибка при открытии файла");
     return;
   }
 
   int target_reg;
-  printf("Введите регистрационный номер книги для изменения: ");
+
+  printf("Введите номер редактируемой книги: ");
   scanf("%d", &target_reg);
   clearInputBuffer();
 
-  Book b;
+  Book book;
   int found = 0;
-  while (fread(&b, sizeof(Book), 1, fp) == 1)
-  {
-    if (b.reg_num == target_reg)
-    {
-      printf("Найдена книга: %s - \"%s\". Введите новые данные:\n", b.author, b.title);
-      Book updated = inputBook();
 
-      // Возвращаем указатель файла на одну структуру назад и перезаписываем
-      fseek(fp, -(long)sizeof(Book), SEEK_CUR);
-      fwrite(&updated, sizeof(Book), 1, fp);
+  while (fread(&book, sizeof(Book), 1, file) == 1)
+  {
+    if (book.reg_num == target_reg)
+    {
+      printf("Редактируемая книга: \"%s\":\n", book.title);
+      Book updated = createBook();
+
+      fseek(file, -(long)sizeof(Book), SEEK_CUR);
+      fwrite(&updated, sizeof(Book), 1, file);
       found = 1;
-      printf("Запись успешно обновлена.\n");
+      printSuccessMessage("Файл сохранен.\n");
       break;
     }
   }
 
   if (!found)
   {
-    printf("Книга с регистрационным номером %d не найдена.\n", target_reg);
+    const char string_target_reg = (char)target_reg;
+
+    printErrorMessage("Книга с регистрационным номером ");
+    printErrorMessage(&string_target_reg);
+    printErrorMessage(" не обнаружена.\n");
   }
-  fclose(fp);
+  fclose(file);
 }
 
-// Удаление записи через создание временного файла
 void deleteRecord(void)
 {
-  FILE *fp = fopen(FILE_NAME, "rb");
-  if (!fp)
+  FILE *file = fopen(FILE_NAME, "rb");
+  if (!file)
   {
-    printf("Файл не найден.\n");
+    printErrorMessage("Ошибка при открытии файла");
     return;
   }
 
-  FILE *temp = fopen("temp.bin", "wb");
-  if (!temp)
+  FILE *tempFile = fopen(TEMP_FILE_NAME, "wb");
+
+  if (!tempFile)
   {
-    perror("Ошибка создания временного файла");
-    fclose(fp);
+    printErrorMessage("Ошибка создания временного файла");
+    fclose(file);
     return;
   }
 
   int target_reg;
-  printf("Введите регистрационный номер книги для удаления: ");
+  printf("Введите регистрационный номер удаляемой книги: ");
   scanf("%d", &target_reg);
   clearInputBuffer();
 
-  Book b;
+  Book book;
   int found = 0;
-  while (fread(&b, sizeof(Book), 1, fp) == 1)
+
+  while (fread(&book, sizeof(Book), 1, file) == 1)
   {
-    if (b.reg_num == target_reg)
+    if (book.reg_num == target_reg)
     {
-      found = 1; // Пропускаем запись (не пишем во временный файл)
+      found = 1;
     }
     else
     {
-      fwrite(&b, sizeof(Book), 1, temp);
+      fwrite(&book, sizeof(Book), 1, tempFile);
     }
   }
 
-  fclose(fp);
-  fclose(temp);
+  fclose(file);
+  fclose(tempFile);
 
   if (found)
   {
     remove(FILE_NAME);
-    rename("temp.bin", FILE_NAME);
-    printf("Запись успешно удалена.\n");
+    rename(TEMP_FILE_NAME, FILE_NAME);
+    printSuccessMessage("Книга удалена. Файл сохранен.\n");
   }
   else
   {
-    remove("temp.bin");
-    printf("Книга с регистрационным номером %d не найдена.\n", target_reg);
+    const char string_target_reg = (char)target_reg;
+
+    remove(TEMP_FILE_NAME);
+    printErrorMessage("Книга с регистрационным номером ");
+    printErrorMessage(&string_target_reg);
+    printErrorMessage(" не обнаружена.\n");
   }
 }
 
-// Функция-компаратор для qsort (сортировка по фамилии автора по алфавиту)
 int compareByAuthor(const void *a, const void *b)
 {
   const Book *bookA = (const Book *)a;
   const Book *bookB = (const Book *)b;
+
   return strcmp(bookA->author, bookB->author);
 }
 
-// 4. Выполнение индивидуального задания
 void executeTask(void)
 {
-  FILE *fp = fopen(FILE_NAME, "rb");
-  if (!fp)
+  FILE *file = fopen(FILE_NAME, "rb");
+  if (!file)
   {
-    printf("Файл не найден.\n");
+    printErrorMessage("Ошибка при открытии файла");
     return;
   }
 
   int min_year;
-  printf("Введите год (выведутся книги, изданные ПОСЛЕ этого года): ");
+  printf("Введите год: ");
   if (scanf("%d", &min_year) != 1)
   {
-    printf("Ошибка ввода года.\n");
+    printErrorMessage("Ошибка ввода года.\n");
     clearInputBuffer();
-    fclose(fp);
+    fclose(file);
     return;
   }
   clearInputBuffer();
 
-  // Динамический массив для хранения подходящих книг
   Book *filtered = NULL;
   int count = 0;
   Book temp;
 
-  while (fread(&temp, sizeof(Book), 1, fp) == 1)
+  while (fread(&temp, sizeof(Book), 1, file) == 1)
   {
     if (temp.year > min_year)
     {
       Book *new_ptr = realloc(filtered, (count + 1) * sizeof(Book));
       if (!new_ptr)
       {
-        printf("Ошибка выделения памяти!\n");
+        printErrorMessage("Ошибка выделения памяти!\n");
         free(filtered);
-        fclose(fp);
+        fclose(file);
         return;
       }
       filtered = new_ptr;
       filtered[count++] = temp;
     }
   }
-  fclose(fp);
+  fclose(file);
 
   if (count == 0)
   {
-    printf("Книг, изданных после %d года, не найдено.\n", min_year);
+    printErrorMessage("Книг не обнаржено.\n");
     return;
   }
 
-  // Сортировка отобранных записей по автору
   qsort(filtered, count, sizeof(Book), compareByAuthor);
 
-  printf("\nКниги, изданные после %d года (в алфавитном порядке авторов):\n", min_year);
+  printSuccessMessage("\nКниги, изданные после указанного года (в алфавитном порядке авторов):\n");
   printTableHeader();
+
   for (int i = 0; i < count; i++)
   {
     printBook(&filtered[i]);
