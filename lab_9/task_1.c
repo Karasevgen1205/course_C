@@ -3,18 +3,29 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+// Однонаправленные списки
+// Написать программу по созданию, просмотру, добавлению и решению поставленной задачи
+// для однонаправленного линейного списка(стек и / или очередь).
+// Создать список из случайных целых чисел и поменять местами элементы,
+// содержащие максимальное и минимальное значения.
+
 typedef struct Node
 {
-  int data;
+  int value;
   struct Node *next;
 } Node;
 
 static void pushBack(Node **head, int value)
 {
   Node *newNode = (Node *)malloc(sizeof(Node));
+
   if (!newNode)
+  {
+    printErrorMessage("Ошибка создания новой Node.\n");
     return;
-  newNode->data = value;
+  }
+
+  newNode->value = value;
   newNode->next = NULL;
 
   if (*head == NULL)
@@ -22,11 +33,14 @@ static void pushBack(Node **head, int value)
     *head = newNode;
     return;
   }
+
   Node *temp = *head;
+
   while (temp->next != NULL)
   {
     temp = temp->next;
   }
+
   temp->next = newNode;
 }
 
@@ -34,73 +48,87 @@ static void printList(Node *head)
 {
   if (head == NULL)
   {
-    printf("Список пуст.\n");
+    printErrorMessage("Список пустой.\n");
     return;
   }
+
   while (head != NULL)
   {
-    printf("%d -> ", head->data);
+    printf("%d - ", head->value);
     head = head->next;
   }
+
   printf("NULL\n");
 }
 
 static void swapMinMax(Node *head)
 {
   if (head == NULL || head->next == NULL)
+  {
+    printErrorMessage("Список пустой, сначала заполните список.\n");
     return;
+  }
 
   Node *minNode = head;
   Node *maxNode = head;
-  Node *current = head->next;
+  Node *nextNode = head->next;
 
-  while (current != NULL)
+  while (nextNode != NULL)
   {
-    if (current->data < minNode->data)
-      minNode = current;
-    if (current->data > maxNode->data)
-      maxNode = current;
-    current = current->next;
+    if (nextNode->value < minNode->value)
+    {
+      minNode = nextNode;
+    }
+    if (nextNode->value > maxNode->value)
+    {
+      maxNode = nextNode;
+    }
+
+    nextNode = nextNode->next;
   }
 
-  int temp = minNode->data;
-  minNode->data = maxNode->data;
-  maxNode->data = temp;
+  int temp = minNode->value;
+  minNode->value = maxNode->value;
+  maxNode->value = temp;
 }
 
 static void freeList(Node **head)
 {
-  Node *current = *head;
-  while (current != NULL)
+  Node *currentNode = *head;
+
+  while (currentNode != NULL)
   {
-    Node *next = current->next;
-    free(current);
-    current = next;
+    Node *next = currentNode->next;
+    free(currentNode);
+    currentNode = next;
   }
+
   *head = NULL;
 }
 
 void runTask1(void)
 {
   Node *head = NULL;
-  int n = getInt("\n[Задание 1.1] Введите количество случайных элементов: ");
+  int length = getInt("\n[Задание 1.1] Введите количество случайных элементов: ");
 
-  for (int i = 0; i < n; i++)
+  for (int i = 0; i < length; i++)
   {
     pushBack(&head, rand() % 100 - 50);
   }
 
-  int choice;
+  int taskId;
+
   do
   {
-    printf("\n--- МЕНЮ (Односвязный список) ---\n");
+    printf("Меню (Односвязный список)\n");
     printf("1. Просмотр списка\n");
     printf("2. Добавить элемент\n");
     printf("3. Поменять местами min и max\n");
     printf("0. Вернуться в главное меню\n");
-    choice = getInt("Выбор: ");
 
-    switch (choice)
+    taskId = getInt("Выбор: ");
+
+    switch (taskId)
     {
     case 1:
       printList(head);
@@ -110,15 +138,15 @@ void runTask1(void)
       break;
     case 3:
       swapMinMax(head);
-      printf("Элементы min и max поменяны местами:\n");
+      printSuccessMessage("Элементы min и max после замены местами:\n");
       printList(head);
       break;
     case 0:
       break;
     default:
-      printf("Неверный пункт меню.\n");
+      printErrorMessage("Такого пункта нет. Попробуйте еще раз (0-3).\n");
     }
-  } while (choice != 0);
+  } while (taskId != 0);
 
   freeList(&head);
 }

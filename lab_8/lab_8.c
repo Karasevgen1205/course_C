@@ -14,7 +14,7 @@
 // Для книг, хранящихся в библиотеке, задаются регистрационный
 // номер книги, автор, название, год издания, издательство, количество, страниц.
 // ВЫВЕСТИ СПИСОК КНИГ, ОТСОРТИРОВАННЫЙ ПО ФАМИЛИИ АВТОРА (В
-// АЛФАВИТНОМ ПОРЯДКЕ), КОТОРЫЕ БЫЛИ ИЗДАНЫ ПОСЛЕЗАДАННОГОГОДА."
+// АЛФАВИТНОМ ПОРЯДКЕ), КОТОРЫЕ БЫЛИ ИЗДАНЫ ПОСЛЕ ЗАДАННОГО ГОДА."
 
 #define FILE_NAME "books.bin"
 #define TEMP_FILE_NAME "tempBooks.bin"
@@ -95,6 +95,7 @@ void readString(char *buffer)
   if (fgets(buffer, MAX_STR, stdin) != NULL)
   {
     size_t len = strlen(buffer);
+
     if (len > 0 && buffer[len - 1] == '\n')
     {
       buffer[len - 1] = '\0';
@@ -105,7 +106,9 @@ void readString(char *buffer)
 Book createBook(void)
 {
   Book book;
+
   printf("Регистрационный номер: ");
+
   scanf("%d", &book.reg_num);
   clearInputBuffer();
 
@@ -117,6 +120,7 @@ Book createBook(void)
 
   printf("Год: ");
   scanf("%d", &book.year);
+
   clearInputBuffer();
 
   printf("Издательство: ");
@@ -135,15 +139,23 @@ Book createBook(void)
 
 void printTableHeader(void)
 {
-  printf("\n%-10s | %-30s | %-30s | %-8s | %-20s | %-8s\n",
-         "Номер", "Автор", "Название", "Год", "Издательство", "Стр.");
-  printf("------------------------------------------------------------------------------------------\n");
+  printf("\n%-5s | %-20s | %-40s | %-8s | %-20s | %-8s | %-8s\n",
+         "Номер", "Автор", "Название", "Год", "Издательство", "Количество", "Стр.");
+  printf("==================================================================================================\n");
 }
 
 void printBook(const Book *book)
 {
-  printf("%-10d | %-30s | %-30s | %-8d | %-20s | %-8d\n",
-         book->reg_num, book->author, book->title, book->year, book->publisher, book->pages);
+  // char reg_num[MAX_STR] = book->reg_num;
+  // char author[MAX_STR] = book->author;
+  // char title[MAX_STR] = book->title;
+  // char year[MAX_STR] = book->year;
+  // char publisher[MAX_STR] = book->publisher;
+  // char count[MAX_STR] = book->count;
+  // char pages[MAX_STR] = book->pages;
+
+  printf("%-5d | %-20s | %-40s | %-8d | %-20s | %-8d | %-8d\n",
+         book->reg_num, book->author, book->title, book->year, book->publisher, book->count, book->pages);
 }
 
 void createFile(void)

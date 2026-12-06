@@ -26,7 +26,7 @@ int getInt(const char *prompt)
 
   while (1)
   {
-    printf("%s", prompt);
+    printSuccessMessage(prompt);
 
     if (scanf("%d", &value) == 1)
     {
