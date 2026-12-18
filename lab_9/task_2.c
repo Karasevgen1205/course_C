@@ -56,22 +56,22 @@ static TreeNode *createNode(int id, User person)
   return node;
 }
 
-static TreeNode *search(TreeNode *root, int id)
+static TreeNode *search(TreeNode *node, int id)
 {
-  if (root == NULL || root->id == id)
+  if (node == NULL || node->id == id)
   {
-    return root;
+    return node;
   }
 
-  if (id < root->id)
+  if (id < node->id)
   {
-    return search(root->left, id);
+    return search(node->left, id);
   }
 
-  return search(root->right, id);
+  return search(node->right, id);
 }
 
-static int generateUniqueId(TreeNode *root)
+static int generateUniqueId(TreeNode *node)
 {
   int newId;
   int maxRange = 100000000;
@@ -86,49 +86,49 @@ static int generateUniqueId(TreeNode *root)
     {
       maxRange *= 10;
     }
-  } while (search(root, newId) != NULL);
+  } while (search(node, newId) != NULL);
 
   return newId;
 }
 
-static TreeNode *insert(TreeNode *root, int id, User person)
+static TreeNode *insert(TreeNode *node, int id, User person)
 {
-  if (root == NULL)
+  if (node == NULL)
   {
     return createNode(id, person);
   }
 
-  if (id < root->id)
+  if (id < node->id)
   {
-    root->left = insert(root->left, id, person);
+    node->left = insert(node->left, id, person);
   }
-  else if (id > root->id)
+  else if (id > node->id)
   {
-    root->right = insert(root->right, id, person);
+    node->right = insert(node->right, id, person);
   }
 
-  return root;
+  return node;
 }
 
-static void saveNodePreOrder(TreeNode *root, FILE *file)
+static void saveNodePreOrder(TreeNode *node, FILE *file)
 {
-  if (root == NULL)
+  if (node == NULL)
   {
     return;
   }
 
   fprintf(file, "%d;%s;%s;%s;%s\n",
-          root->id,
-          root->person.lastName,
-          root->person.firstName,
-          root->person.surName,
-          root->person.passport);
+          node->id,
+          node->person.lastName,
+          node->person.firstName,
+          node->person.surName,
+          node->person.passport);
 
-  saveNodePreOrder(root->left, file);
-  saveNodePreOrder(root->right, file);
+  saveNodePreOrder(node->left, file);
+  saveNodePreOrder(node->right, file);
 }
 
-static void saveToFile(TreeNode *root, const char *filename)
+static void saveToFile(TreeNode *node, const char *filename)
 {
   FILE *file = fopen(filename, "w");
 
@@ -138,7 +138,7 @@ static void saveToFile(TreeNode *root, const char *filename)
     return;
   }
 
-  saveNodePreOrder(root, file);
+  saveNodePreOrder(node, file);
   fclose(file);
   printSuccessMessage("Изменения сохранены в файл.\n");
 }
@@ -153,7 +153,7 @@ static TreeNode *loadFromFile(const char *filename)
     return NULL;
   }
 
-  TreeNode *root = NULL;
+  TreeNode *node = NULL;
   char line[512];
 
   while (fgets(line, sizeof(line), file))
@@ -188,87 +188,87 @@ static TreeNode *loadFromFile(const char *filename)
       strncpy(user.passport, passport, sizeof(user.passport) - 1);
       user.passport[sizeof(user.passport) - 1] = '\0';
 
-      root = insert(root, id, user);
+      node = insert(node, id, user);
     }
   }
 
   fclose(file);
   printSuccessMessage("Данные успешно загружены из файла.\n");
-  return root;
+  return node;
 }
 
-static TreeNode *findMin(TreeNode *root)
+static TreeNode *findMin(TreeNode *node)
 {
-  while (root && root->left != NULL)
+  while (node && node->left != NULL)
   {
-    root = root->left;
+    node = node->left;
   }
 
-  return root;
+  return node;
 }
 
-static TreeNode *deleteNode(TreeNode *root, int id)
+static TreeNode *deleteNode(TreeNode *node, int id)
 {
-  if (root == NULL)
+  if (node == NULL)
   {
     return NULL;
   }
 
-  if (id < root->id)
+  if (id < node->id)
   {
-    root->left = deleteNode(root->left, id);
+    node->left = deleteNode(node->left, id);
   }
-  else if (id > root->id)
+  else if (id > node->id)
   {
-    root->right = deleteNode(root->right, id);
+    node->right = deleteNode(node->right, id);
   }
   else
   {
-    if (root->left == NULL)
+    if (node->left == NULL)
     {
-      TreeNode *temp = root->right;
-      free(root);
+      TreeNode *temp = node->right;
+      free(node);
 
       return temp;
     }
-    else if (root->right == NULL)
+    else if (node->right == NULL)
     {
-      TreeNode *temp = root->left;
-      free(root);
+      TreeNode *temp = node->left;
+      free(node);
 
       return temp;
     }
-    TreeNode *temp = findMin(root->right);
-    root->id = temp->id;
-    root->person = temp->person;
-    root->right = deleteNode(root->right, temp->id);
+    TreeNode *temp = findMin(node->right);
+    node->id = temp->id;
+    node->person = temp->person;
+    node->right = deleteNode(node->right, temp->id);
   }
 
-  return root;
+  return node;
 }
 
-static void freeTree(TreeNode *root)
+static void freeTree(TreeNode *node)
 {
-  if (root == NULL)
+  if (node == NULL)
   {
     return;
   }
 
-  freeTree(root->left);
-  freeTree(root->right);
-  free(root);
+  freeTree(node->left);
+  freeTree(node->right);
+  free(node);
 }
 
-static int deleteMaxInLeftSubtree(TreeNode *root)
+static int deleteMaxInLeftSubtree(TreeNode *node)
 {
-  if (root == NULL || root->left == NULL)
+  if (node == NULL || node->left == NULL)
   {
     printErrorMessage("Левое поддерево отсутствует.\n");
     return 0;
   }
 
-  TreeNode *parent = root;
-  TreeNode *current = root->left;
+  TreeNode *parent = node;
+  TreeNode *current = node->left;
 
   while (current->right != NULL)
   {
@@ -276,7 +276,7 @@ static int deleteMaxInLeftSubtree(TreeNode *root)
     current = current->right;
   }
 
-  if (parent == root)
+  if (parent == node)
   {
     parent->left = NULL;
   }
@@ -285,7 +285,7 @@ static int deleteMaxInLeftSubtree(TreeNode *root)
     parent->right = NULL;
   }
 
-  printf("Удален узел [ID: %d | %s %s %s | Паспорт: %s] и все его потомки.\n",
+  printf("Удален узел [Идентификатор: %d | ФИО: %s %s %s | Паспорт: %s] и все его дочерние узлы.\n",
          current->id,
          current->person.lastName,
          current->person.firstName,
@@ -295,21 +295,21 @@ static int deleteMaxInLeftSubtree(TreeNode *root)
   return 1;
 }
 
-static void printInOrder(TreeNode *root)
+static void printInOrder(TreeNode *node)
 {
-  if (root == NULL)
+  if (node == NULL)
   {
     return;
   }
 
-  printInOrder(root->left);
-  printf("ID: %-9d | ФИО: %s %s %s | Паспорт: %s\n",
-         root->id,
-         root->person.lastName,
-         root->person.firstName,
-         root->person.surName,
-         root->person.passport);
-  printInOrder(root->right);
+  printInOrder(node->left);
+  printf("Идентификатор: %-9d | ФИО: %s %s %s | Паспорт: %s\n",
+         node->id,
+         node->person.lastName,
+         node->person.firstName,
+         node->person.surName,
+         node->person.passport);
+  printInOrder(node->right);
 }
 
 static void printTreeBranches(TreeNode *node, const char *prefix, int isLast, const char *branchLabel)
@@ -350,50 +350,50 @@ static void printTreeBranches(TreeNode *node, const char *prefix, int isLast, co
   }
 }
 
-static void printTreeVisual(TreeNode *root)
+static void printTreeVisual(TreeNode *node)
 {
-  if (root == NULL)
+  if (node == NULL)
   {
     return;
   }
 
   printf("[");
-  printSuccessMessage("root");
+  printSuccessMessage("node");
   printf("] ");
   printf("[%d] %s %s %s (%s)\n",
-         root->id,
-         root->person.lastName,
-         root->person.firstName,
-         root->person.surName,
-         root->person.passport);
+         node->id,
+         node->person.lastName,
+         node->person.firstName,
+         node->person.surName,
+         node->person.passport);
 
-  if (root->right != NULL && root->left != NULL)
+  if (node->right != NULL && node->left != NULL)
   {
-    printTreeBranches(root->right, "", 0, "Прав");
-    printTreeBranches(root->left, "", 1, "Лев");
+    printTreeBranches(node->right, "", 0, "Прав");
+    printTreeBranches(node->left, "", 1, "Лев");
   }
-  else if (root->right != NULL)
+  else if (node->right != NULL)
   {
-    printTreeBranches(root->right, "", 1, "Прав");
+    printTreeBranches(node->right, "", 1, "Прав");
   }
-  else if (root->left != NULL)
+  else if (node->left != NULL)
   {
-    printTreeBranches(root->left, "", 1, "Лев");
+    printTreeBranches(node->left, "", 1, "Лев");
   }
 }
 
-static TreeNode *addRandomRecords(TreeNode *root, int count)
+static TreeNode *addRandomRecords(TreeNode *node, int count)
 {
   const char *lastNames[] = {
-      "Карась", "Петров", "Сидоров", "Козлов", "Новиков",
-      "Морозов", "Волков", "Соколов", "Лебедев", "Егоров"};
+      "Карась_0", "Карась_1", "Карась_2", "Карась_3", "Карась_4",
+      "Карась_5", "Карась_6", "Карась_7", "Карась_8", "Карась_9"};
   const char *firstNames[] = {
-      "Евгений", "Дмитрий", "Максим", "Артем", "Иван",
-      "Кирилл", "Михаил", "Даниил", "Егор", "Андрей"};
+      "Евгений_0", "Евгений_1", "Евгений_2", "Евгений_3", "Евгений_4",
+      "Евгений_5", "Евгений_6", "Евгений_7", "Евгений_8", "Евгений_9"};
   const char *surNames[] = {
-      "Михайлович", "Дмитриевич", "Сергеевич", "Андреевич", "Иванович",
-      "Алексеевич", "Владимирович", "Николаевич", "Павлович", "Олегович"};
-  const char *series[] = {"MP", "AB", "BM", "HB", "KH", "MC"};
+      "Михайлович_0", "Михайлович_1", "Михайлович_2", "Михайлович_3", "Михайлович_4",
+      "Михайлович_5", "Михайлович_6", "Михайлович_7", "Михайлович_8", "Михайлович_9"};
+  const char *series[] = {"AA", "BB", "CC", "DD", "HH", "KK"};
 
   int lnCount = sizeof(lastNames) / sizeof(lastNames[0]);
   int fnCount = sizeof(firstNames) / sizeof(firstNames[0]);
@@ -410,26 +410,26 @@ static TreeNode *addRandomRecords(TreeNode *root, int count)
     int number = 1000000 + rand() % 9000000;
     snprintf(user.passport, sizeof(user.passport), "%s%d", series[rand() % srCount], number);
 
-    int newId = generateUniqueId(root);
-    root = insert(root, newId, user);
+    int newId = generateUniqueId(node);
+    node = insert(node, newId, user);
   }
 
   printf("Успешно добавлено %d случайных записей!\n", count);
-  return root;
+  return node;
 }
 
 void runTask2(void)
 {
-  TreeNode *root = NULL;
+  TreeNode *node = NULL;
   int choice, id;
 
   do
   {
     printf("Меню (Дерево поиска):\n");
     printf("1. Загрузить данные из файла (%s)\n", FILE_NAME);
-    printf("2. Добавить новую запись (ID присвоится автоматически)\n");
-    printf("3. Поиск записи по ID\n");
-    printf("4. Удалить запись по ID\n");
+    printf("2. Добавить новую запись\n");
+    printf("3. Поиск записи по идентификатору\n");
+    printf("4. Удалить запись по идентификатору\n");
     printf("5. Вывод информации (таблица и структура дерева)\n");
     printf("6. Инд. задание: удалить max узел из левой ветви и его потомков\n");
     printf("7. Сохранить дерево в файл (%s)\n", FILE_NAME);
@@ -440,8 +440,8 @@ void runTask2(void)
     switch (choice)
     {
     case 1:
-      freeTree(root);
-      root = loadFromFile(FILE_NAME);
+      freeTree(node);
+      node = loadFromFile(FILE_NAME);
       break;
     case 2:
     {
@@ -451,19 +451,19 @@ void runTask2(void)
       getString("Введите отчество: ", p.surName, sizeof(p.surName));
       getString("Введите номер паспорта: ", p.passport, sizeof(p.passport));
 
-      int newId = generateUniqueId(root);
-      root = insert(root, newId, p);
-      printf("Запись добавлена! Присвоен уникальный ID: %d\n", newId);
-      saveToFile(root, FILE_NAME);
+      int newId = generateUniqueId(node);
+      node = insert(node, newId, p);
+      printf("Запись добавлена! Присвоен уникальный идентификатор: %d\n", newId);
+      saveToFile(node, FILE_NAME);
       break;
     }
     case 3:
     {
-      id = getInt("Введите ID для поиска: ");
-      TreeNode *found = search(root, id);
+      id = getInt("Введите идентификатор для поиска: ");
+      TreeNode *found = search(node, id);
       if (found)
       {
-        printf("Найдено -> [ID: %d] ФИО: %s %s %s | Паспорт: %s\n",
+        printf("Найдено -> [идентификатор: %d] ФИО: %s %s %s | Паспорт: %s\n",
                found->id,
                found->person.lastName,
                found->person.firstName,
@@ -472,48 +472,48 @@ void runTask2(void)
       }
       else
       {
-        printf("Запись с ID %d не найдена.\n", id);
+        printf("Запись с идентификатором %d не найдена.\n", id);
       }
       break;
     }
     case 4:
-      id = getInt("Введите ID для удаления: ");
-      if (search(root, id))
+      id = getInt("Введите идентификатор для удаления: ");
+      if (search(node, id))
       {
-        root = deleteNode(root, id);
-        printf("Запись с ID %d удалена.\n", id);
-        saveToFile(root, FILE_NAME);
+        node = deleteNode(node, id);
+        printf("Запись с идентификатором %d удалена.\n", id);
+        saveToFile(node, FILE_NAME);
       }
       else
       {
-        printf("Запись с ID %d не найдена.\n", id);
+        printf("Запись с идентификатором %d не найдена.\n", id);
       }
       break;
     case 5:
-      if (!root)
+      if (!node)
       {
         printf("Дерево пустое.\n");
       }
       else
       {
-        printSuccessMessage("Список записей (по возрастанию ID):\n");
-        printInOrder(root);
+        printSuccessMessage("Список записей (по возрастанию идентификаторов):\n");
+        printInOrder(node);
 
         printSuccessMessage("Структура дерева:\n");
-        printTreeVisual(root);
+        printTreeVisual(node);
       }
       break;
     case 6:
-      if (deleteMaxInLeftSubtree(root))
+      if (deleteMaxInLeftSubtree(node))
       {
-        saveToFile(root, FILE_NAME);
+        saveToFile(node, FILE_NAME);
       }
       break;
     case 7:
-      saveToFile(root, FILE_NAME);
+      saveToFile(node, FILE_NAME);
       break;
     case 8:
-      root = addRandomRecords(root, 10);
+      node = addRandomRecords(node, 10);
       break;
     case 0:
       break;
@@ -522,6 +522,6 @@ void runTask2(void)
     }
   } while (choice != 0);
 
-  freeTree(root);
+  freeTree(node);
   printf("Память дерева очищена.\n");
 }
